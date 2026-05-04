@@ -1,4 +1,5 @@
 ﻿import * as fs from 'fs';
+import * as path from 'path';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { createOpenAI } from '@ai-sdk/openai';
@@ -56,7 +57,9 @@ export async function POST(request: Request) {
          const douyinUrl = douyinMatch[0];
          console.log('检测到抖音链接，使用 Python 爬虫提取:', douyinUrl);
          try {
-             const { stdout } = await execAsync(`python D:\\Research\\随感\\douyin_phaser.py "${douyinUrl}"`);
+             // 优先从环境变量读取脚本路径，否则回退到相对路径（本地开发默认）
+             const scriptPath = process.env.PYTHON_SPIDER_PATH || path.join(process.cwd(), '../scripts/douyin_phaser.py');
+             const { stdout } = await execAsync(`python "${scriptPath}" "${douyinUrl}"`);
              if (stdout.includes('JSON output:')) {
                  const parts = stdout.split('JSON output:');
                  // 取最后一次出现 JSON output: 之后的内容，防止 dry-run 里面也有 JSON output 干扰

@@ -25,6 +25,10 @@ NEXT_PUBLIC_API_URL="http://localhost:3000"
 
 # 3. 【可选】若需针对特定模型独立配置（如使用了国内的 GLM、Paratera 等专属服务，可在此按需扩展）
 # GLM_API_KEY="your_glm_api_key"
+
+# 4. 【可选】如果部署到服务器，指定外部 Python 爬虫脚本路径
+# 默认情况下使用相对于项目的 ../scripts/douyin_phaser.py，线上部署可在此覆盖
+# PYTHON_SPIDER_PATH="/absolute/path/to/douyin_phaser.py"
 ```
 
 ---

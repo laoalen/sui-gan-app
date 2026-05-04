@@ -79,8 +79,10 @@ def extract(url):
             
         # Download locally
         # The user: 下载到文件夹内
-        os.makedirs("D:/Research/随感/suigan-app/public/uploads", exist_ok=True)
-        download_path = "D:/Research/随感/suigan-app/public/uploads/douyin_video.mp4"
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        upload_dir = os.path.join(script_dir, "../suigan-app/public/uploads")
+        os.makedirs(upload_dir, exist_ok=True)
+        download_path = os.path.join(upload_dir, "douyin_video.mp4")
         if video_url:
             vid_url = video_url.replace('playwm', 'play')
             vid_req = urllib.request.Request(vid_url, headers={'User-Agent': MOBILE_UA})
