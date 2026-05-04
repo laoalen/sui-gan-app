@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Card {
+  id          String   @id @default(uuid())
+  title       String   
+  videoUrl    String?  
+  coverUrl    String?  
+  fullSummary String?  
+  crystals    String?  
+  tags        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  chats       ChatHistory[] 
+}
+
+model ChatHistory {
+  id        String   @id @default(uuid())
+  cardId    String
+  role      String   
+  content   String   
+  createdAt DateTime @default(now())
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+}
+
+model AiPrompt {
+  id          String   @id @default(uuid())
+  key         String   @unique 
+  content     String   
+  description String?  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

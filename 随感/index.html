@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-cn" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随感 (Reflect) Demo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        base: '#09090b',
+                        surface: 'rgba(255, 255, 255, 0.05)',
+                        surfaceBorder: 'rgba(255, 255, 255, 0.1)',
+                        accentPurple: '#a855f7',
+                        accentBlue: '#3b82f6',
+                    },
+                    fontFamily: {
+                        sans: ['system-ui', '-apple-system', 'sans-serif'],
+                        serif: ['Georgia', 'serif'],
+                    },
+                    animation: {
+                        'breath': 'breath 4s ease-in-out infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'slide-up': 'slideUp 0.3s ease-out forwards',
+                        'typewriter': 'typewriter 2s steps(40) forwards',
+                        'crystallize': 'crystallize 1s ease-in-out forwards',
+                    },
+                    keyframes: {
+                        breath: {
+                            '0%, 100%': { backgroundPosition: '0% 50%' },
+                            '50%': { backgroundPosition: '100% 50%' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 10px rgba(168, 85, 247, 0.2)' },
+                            '100%': { boxShadow: '0 0 20px rgba(59, 130, 246, 0.6)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)', opacity: 0 },
+                            '100%': { transform: 'translateY(0)', opacity: 1 },
+                        },
+                        crystallize: {
+                            '0%': { transform: 'scale(1)', filter: 'blur(0)', opacity: 1 },
+                            '50%': { transform: 'scale(0.8)', filter: 'blur(10px)', opacity: 0.5 },
+                            '100%': { transform: 'scale(0)', opacity: 0 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @keyframes blob-morph {
+            0% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: rotate(0deg); }
+            50% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; transform: rotate(180deg); }
+            100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: rotate(360deg); }
+        }
+        .animate-blob-morph {
+            animation: blob-morph 4s ease-in-out infinite;
+        }
+        body { background-color: #000; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .device {
+            width: 375px; height: 812px;
+            background-color: #09090b;
+            border-radius: 40px;
+            box-shadow: 0 0 0 10px #1f1f22, 0 0 50px rgba(168,85,247,0.15);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            border: 1px solid #333;
+        }
+        .dynamic-island {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            width: 120px; height: 35px; background: #000; border-radius: 20px; z-index: 50;
+        }
+        /* Custom thin scrollbar */
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.4); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .glass { background: rgba(25, 25, 25, 0.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid rgba(255,255,255,0.1); }
+        .gradient-text {
+            background: linear-gradient(90deg, #a855f7, #3b82f6, #a855f7);
+            background-size: 200% auto;
+            color: transparent;
+            -webkit-background-clip: text;
+        }
+    </style>
+</head>
+<body x-data="appData()">
+
+    <!-- Mobile Device Container -->
+    <div class="device">
+        <div class="dynamic-island"></div>
+
+        <!-- MAIN VIEW (Home & Profile) -->
+        <template x-if="view === 'main'">
+            <div class="flex-1 flex flex-col w-full h-full relative" x-transition.opacity.duration.300ms>
+                
+                <!-- Content Area -->
+                <div class="flex-1 overflow-y-auto hide-scrollbar pt-16 pb-24 px-5">
+                    
+                    <!-- HOME TAB -->
+                    <template x-if="currentTab === 'home'">
+                        <div x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 -translate-x-4" x-transition:enter-end="opacity-100 translate-x-0">
+                            <h1 class="text-3xl font-serif font-medium mb-6 animate-breath gradient-text w-fit">Hi，这里是随感。</h1>
+                            
+                            <!-- Cards -->
+                            <div class="space-y-4">
+                                <template x-for="(card, index) in homeCards" :key="index">
+                                    <div @click="openCard(card)" class="flex bg-surface border border-surfaceBorder rounded-2xl overflow-hidden p-3 gap-3 active:scale-95 transition-transform cursor-pointer hover:bg-white/5">
+                                        <div class="w-1/3 aspect-[3/4] bg-zinc-800 rounded-xl flex-shrink-0 relative overflow-hidden">
+                                            <img :src="card.coverUrl" alt="" class="absolute inset-0 w-full h-full object-cover opacity-80" loading="lazy">
+                                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent mix-blend-overlay"></div>
+                                            <div class="absolute inset-0 bg-gradient-to-br mix-blend-color" :class="card.colorClasses"></div>
+                                            <div class="absolute bottom-1 right-1 bg-black/60 backdrop-blur-sm rounded text-[8px] px-1.5 py-0.5 text-zinc-300">
+                                                <i data-lucide="play" class="w-2.5 h-2.5 inline-block -mt-0.5 mr-0.5"></i>视频
+                                            </div>
+                                        </div>
+                                        <div class="flex-1 flex flex-col justify-between py-1">
+                                            <div>
+                                                <h3 class="text-sm font-medium leading-tight mb-1 line-clamp-2" x-text="card.title"></h3>
+                                                <p class="text-xs text-zinc-400 line-clamp-2 mt-1" x-text="card.summary"></p>
+                                            </div>
+                                            <div class="flex gap-2">
+                                                <span class="text-[10px] bg-zinc-800 px-2 py-1 rounded-full text-zinc-300" x-text="card.tag"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- PROFILE TAB -->
+                    <template x-if="currentTab === 'profile'">
+                        <div x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" class="pt-4">
+                            <div class="flex flex-col items-center mb-8">
+                                <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-purple-600 to-blue-500 p-1 mb-3">
+                                    <div class="w-full h-full bg-zinc-900 rounded-full flex items-center justify-center text-xl font-serif">K</div>
+                                </div>
+                                <h2 class="text-lg font-medium">Kira</h2>
+                                <p class="text-xs text-zinc-500">ID: reflect_9527</p>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="bg-surface border border-surfaceBorder rounded-xl p-4 flex justify-between items-center text-sm">
+                                    <span class="flex items-center gap-3"><i data-lucide="settings" class="w-4 h-4 text-zinc-400"></i> 偏好设置</span>
+                                    <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i>
+                                </div>
+                                <div class="bg-surface border border-surfaceBorder rounded-xl p-4 flex justify-between items-center text-sm">
+                                    <span class="flex items-center gap-3"><i data-lucide="shield" class="w-4 h-4 text-zinc-400"></i> 隐私与安全</span>
+                                    <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- Heatmap Section -->
+                            <div class="mt-6 bg-[#09090b]/80 border border-white/20 rounded-2xl p-5 shadow-[0_8px_30px_rgba(0,0,0,0.5)] flex flex-col items-center">
+                                <h3 class="text-sm font-medium text-zinc-300 mb-5 flex items-center justify-between w-full">
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="calendar" class="w-4 h-4 text-purple-400"></i> 本月探索足迹
+                                    </div>
+                                    <span class="text-[10px] text-zinc-500 font-serif tracking-widest bg-white/5 px-2 py-1 rounded border border-white/10" x-text="currentMonthStr + '月'"></span>
+                                </h3>
+                                
+                                <!-- Centered Calendar Grid -->
+                                <div class="w-full flex justify-center">
+                                    <div class="grid grid-cols-7 gap-2">
+                                        <!-- Calendar Header (Days of week) -->
+                                        <template x-for="day in ['日', '一', '二', '三', '四', '五', '六']">
+                                            <div class="text-[10px] text-center text-zinc-600 font-medium pb-2" x-text="day"></div>
+                                        </template>
+                                        
+                                        <!-- Heatmap blocks -->
+                                        <template x-for="(cell, index) in heatmapData" :key="index">
+                                            <div class="w-5 h-5 rounded-[4px] transition-all" 
+                                                 :class="{
+                                                    'opacity-0 pointer-events-none': !cell.currentMonth,
+                                                    'bg-white/5 border border-white/10': cell.currentMonth && cell.level === 0,
+                                                    'bg-indigo-900/40 border border-indigo-500/20': cell.currentMonth && cell.level === 1,
+                                                    'bg-purple-600/60 border border-purple-500/30': cell.currentMonth && cell.level === 2,
+                                                    'bg-gradient-to-tr from-purple-500 to-indigo-400 shadow-[0_0_8px_rgba(168,85,247,0.4)] border border-purple-400/50': cell.currentMonth && cell.level === 3
+                                                 }"
+                                                 :title="cell.currentMonth ? (currentMonthStr + '月' + cell.date + '日, 活跃度: ' + cell.level) : ''">
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                </div>
+
+                <!-- Bottom Tab Bar (Glassmorphism) -->
+                <div class="absolute bottom-0 w-full mb-6 px-6 z-10">
+                    <div class="bg-[#1a1a1a]/50 backdrop-blur-lg border border-white/5 rounded-full px-8 py-2.5 flex justify-between items-center shadow-[0_10px_40px_rgba(0,0,0,0.5)]">
+                        <button @click="currentTab = 'home'" class="flex items-center justify-center transition-all duration-300 w-16 h-12" :class="currentTab === 'home' ? 'text-purple-300' : 'text-zinc-500 hover:text-zinc-400'">
+                            <span class="text-2xl font-bold tracking-widest">灵感</span>
+                        </button>
+                        
+                        <!-- Center Add Button -->
+                        <button @click="showInputOverlay = true; setTimeout(() => lucide.createIcons(), 50)" class="w-12 h-12 bg-zinc-100 rounded-full flex items-center justify-center -translate-y-5 animate-glow active:scale-95 transition-transform shadow-[0_4px_20px_rgba(255,255,255,0.2)]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                        </button>
+
+                        <button @click="currentTab = 'profile'" class="flex items-center justify-center transition-all duration-300 w-16 h-12" :class="currentTab === 'profile' ? 'text-purple-300' : 'text-zinc-500 hover:text-zinc-400'">
+                            <span class="text-2xl font-bold tracking-widest">我的</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Morphing Input Overlay (The Invite & The Alchemy) -->
+                <template x-if="showInputOverlay">
+                    <div class="absolute inset-0 z-50 bg-[#09090b]/60 backdrop-blur-xl flex flex-col items-center justify-center px-6" x-transition.opacity.duration.400ms>
+                        
+                        <!-- Dismiss Background -->
+                        <div class="absolute inset-0 z-0" @click="if(!isAlchemyLoading) showInputOverlay = false"></div>
+
+                        <!-- Greeting (Hides when loading) -->
+                        <div class="relative z-10 mb-8 transition-all duration-500" :class="isAlchemyLoading ? 'opacity-0 -translate-y-4 scale-95' : 'opacity-100 translate-y-0 scale-100'">
+                            <h2 class="text-xl font-serif text-center animate-breath gradient-text opacity-90 tracking-wide">今天又有什么收获呢？</h2>
+                        </div>
+
+                        <!-- Morphing Container -->
+                        <div class="relative z-10 flex items-center justify-center transition-all ease-[cubic-bezier(0.34,1.56,0.64,1)] duration-700 shadow-[0_0_30px_rgba(168,85,247,0.15)]"
+                             :class="isAlchemyLoading 
+                                ? (expandSphere ? 'w-16 h-16 rounded-full scale-[40] opacity-0 transition-all duration-700 ease-in' : 'w-16 h-16 bg-gradient-to-tr from-purple-500 to-blue-500 animate-blob-morph shadow-[0_0_40px_rgba(168,85,247,0.6)]') 
+                                : 'w-full h-14 rounded-2xl bg-white/5 border border-white/10'">
+                            
+                            <!-- Input Mode -->
+                            <div class="absolute inset-0 flex items-center px-4 w-full h-full transition-opacity duration-300"
+                                 :class="isAlchemyLoading ? 'opacity-0 pointer-events-none' : 'opacity-100'">
+                                <i data-lucide="link" class="w-4 h-4 text-zinc-400 mr-3"></i>
+                                <input type="text" x-model="linkInput" @keydown.enter="submitLink()" placeholder="粘贴视频链接..." class="flex-1 bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none h-full">
+                                <button @click="submitLink()" class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                                    <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Inner Voice (Shows when loading) -->
+                        <div class="relative z-10 mt-8 h-6 flex items-center justify-center transition-all duration-500" :class="isAlchemyLoading && !expandSphere ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'">
+                            <p class="text-sm text-zinc-300 font-serif italic transition-opacity duration-300" 
+                               :style="`opacity: ${thoughtOpacity}`"
+                               x-text="thoughts[currentThoughtIndex]">
+                            </p>
+                        </div>
+                    </div>
+                </template>
+
+            </div>
+        </template>
+
+        <!-- CHAT / ALCHEMY VIEW -->
+        <template x-if="view === 'chat'">
+            <div class="absolute inset-0 z-50 bg-[#09090b] flex flex-col w-full h-full overflow-hidden" x-transition.opacity.duration.500ms>
+                <!-- Blurred Background -->
+                <div class="absolute inset-0 overflow-hidden z-0">
+                    <div class="absolute inset-0 bg-gradient-to-b from-[#09090b] via-purple-900/10 to-[#09090b] blur-2xl opacity-80"></div>
+                </div>
+
+                <!-- Header Actions & Fixed Top Content -->
+                <div class="absolute top-0 left-0 w-full px-5 pt-12 pb-4 z-40 bg-[#09090b]/80 backdrop-blur-xl border-b border-white/5" x-show="chatPhase >= 1" x-transition>
+                    <div class="flex items-start gap-4">
+                        <button @click="view = 'main'; resetChat()" class="mt-1 p-2 rounded-full bg-black/40 backdrop-blur-md border border-white/10 active:scale-90 transition-all flex items-center justify-center shrink-0">
+                            <i data-lucide="chevron-left" class="w-5 h-5 text-zinc-200"></i>
+                        </button>
+                        <div class="flex-1 relative min-w-0 pr-2">
+                            <div class="flex justify-between items-start">
+                                <h2 class="text-lg font-serif text-white/95 leading-tight break-words pr-4" x-text="videoTitle"></h2>
+                                <button @click="openShareModal()" class="p-2 rounded-full bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10 active:scale-90 transition-all shrink-0">
+                                    <i data-lucide="share" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-3 items-center">
+                                <template x-for="(tag, index) in videoTags" :key="index">
+                                    <button @click="tag.added = !tag.added; $event.stopPropagation()" 
+                                          class="flex items-center gap-1 px-3 py-1.5 text-xs rounded-full border transition-all duration-300 active:scale-95"
+                                          :class="tag.added ? 'bg-gradient-to-r from-purple-500/20 to-blue-500/20 border-purple-500/40 text-purple-200' : 'bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10'">
+                                        <i data-lucide="hash" class="w-3 h-3 opacity-50"></i>
+                                        <span x-text="tag.name"></span>
+                                    </button>
+                                </template>
+                                <!-- Add Custom Tag Button -->
+                                <div>
+                                    <button @click="showTagInput = !showTagInput; if(showTagInput) { $nextTick(() => $refs.tagInputField.focus()) }" class="p-2 rounded-full bg-white/5 border border-white/10 text-zinc-400 hover:bg-white/10 transition-colors active:scale-90">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    
+                                    <!-- Tag Input Popover (Fixed width, relative to header content) -->
+                                    <div x-show="showTagInput" @click.away="showTagInput = false" x-transition class="absolute top-[100%] left-0 right-0 mt-4 p-3 bg-[#1a1a1a]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex items-center gap-3 z-[100]">
+                                        <input type="text" x-ref="tagInputField" x-model="newCustomTag" @keydown.enter.prevent="addCustomTag()" placeholder="输入自定义标签..." class="bg-black/50 border border-white/5 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500/50 flex-1 min-w-0 shadow-inner">
+                                        <button @click="addCustomTag()" class="text-purple-300 p-2 hover:bg-purple-500/20 bg-purple-500/10 border border-purple-500/20 rounded-xl shrink-0 transition-colors">
+                                            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Area -->
+                <div class="flex-1 overflow-y-auto px-5 pt-[170px] pb-[280px] space-y-6 relative z-10 custom-scrollbar scroll-smooth w-full" id="chat-container">
+                    
+                    <!-- Embedded Video Player -->
+                    <template x-if="chatPhase >= 1 && currentVideoUrl">
+                        <div class="w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.5)] bg-black relative shrink-0" x-transition.duration.700ms>
+                            <video :src="currentVideoUrl" controls class="w-full aspect-video object-cover" playsinline preload="metadata" :poster="currentCoverUrl"></video>
+                        </div>
+                    </template>
+
+                    <!-- Active AI Inner Monologue (Persistent) -->
+                    <template x-if="chatPhase >= 1">
+                        <div class="flex flex-col gap-2 relative group" x-transition.opacity>
+                            <span class="text-[10px] text-zinc-500 ml-2">数字知己 / 内容总结</span>
+                            <div class="bg-[#1a1a1a]/40 backdrop-blur-md border border-white/5 rounded-3xl rounded-tl-sm p-6 text-sm text-zinc-200 font-light shadow-[0_4px_30px_rgba(0,0,0,0.4)] space-y-5">
+                                
+                                <div x-show="chatPhase >= 1" x-transition.duration.700ms>
+                                    <h4 class="text-purple-300 text-xs font-semibold tracking-wider font-sans mb-2 flex items-center gap-1.5" x-html="`<i data-lucide='target' class='w-3.5 h-3.5'></i> 主题：${currentMonologue.theme}`"></h4>
+                                    <p class="text-zinc-300 leading-relaxed text-[14.5px]" x-html="currentMonologue.themeDesc"></p>
+                                </div>
+                                
+                                <div class="bg-white/5 h-px w-full my-2" x-show="chatPhase >= 1" x-transition.delay.300ms.duration.700ms></div>
+                                
+                                <div x-show="chatPhase >= 1" x-transition.delay.500ms.duration.700ms>
+                                    <h4 class="text-blue-300 text-xs font-semibold tracking-wider font-sans mb-2 flex items-center gap-1.5" x-html="`<i data-lucide='lightbulb' class='w-3.5 h-3.5'></i> 核心：${currentMonologue.core}`"></h4>
+                                    <p class="text-zinc-300 leading-relaxed text-[14.5px]" x-html="currentMonologue.coreDesc"></p>
+                                </div>
+                                
+                                <div class="bg-white/5 h-px w-full my-2" x-show="chatPhase >= 1" x-transition.delay.800ms.duration.700ms></div>
+                                
+                                <div x-show="chatPhase >= 1" x-transition.delay.1000ms.duration.700ms>
+                                    <h4 class="text-amber-300 text-xs font-semibold tracking-wider font-sans mb-2 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 关键分享要素</h4>
+                                    <ul class="space-y-3 mt-3 text-zinc-300 text-[14.5px]">
+                                        <template x-for="(elem, i) in currentMonologue.elements" :key="i">
+                                            <li class="flex items-start gap-2">
+                                                <span class="text-purple-400 mt-1 text-[10px]">♦</span>
+                                                <span x-html="elem"></span>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                                
+                                <!-- Typing Indicator for effect -->
+                                <div x-show="isTyping" class="mt-4 flex items-center gap-2 text-zinc-500 text-xs" x-transition>
+                                    <span class="inline-block w-1.5 h-3.5 bg-purple-400 animate-pulse align-middle"></span> <span>AI 归纳中...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- History and Crystals Section -->
+                    <template x-for="(crystal, index) in crystals" :key="crystal.id">
+                        <div>
+                            <!-- History Section (Collapsed Conversations) -->
+                            <div class="mb-6 mt-8 border border-white/10 bg-[#121214]/60 rounded-3xl p-4 shadow-sm" x-transition.opacity>
+                                <button @click="crystal.isHistoryCollapsed = !crystal.isHistoryCollapsed" class="w-full flex items-center justify-between text-zinc-400 hover:text-zinc-200 transition-colors outline-none">
+                                    <span class="text-sm font-medium flex items-center gap-2">
+                                        <i data-lucide="archive" class="w-4 h-4"></i> 折叠的对话 <span x-show="crystals.length > 1" x-text="index + 1" class="text-xs opacity-50"></span>
+                                    </span>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-300" :class="crystal.isHistoryCollapsed ? '' : 'rotate-180'"></i>
+                                </button>
+                                
+                                <div x-show="!crystal.isHistoryCollapsed" class="mt-6 space-y-6">
+                                    <!-- History Message Stream -->
+                                    <template x-for="msg in crystal.historyMessages" :key="msg.id">
+                                        <div>
+                                            <template x-if="msg.role === 'user'">
+                                                <div class="flex justify-end mt-6">
+                                                    <div class="bg-zinc-800/80 backdrop-blur-md border border-white/10 text-sm p-4 rounded-3xl rounded-tr-sm max-w-[85%] font-light text-zinc-100 shadow-md" x-text="msg.content"></div>
+                                                </div>
+                                            </template>
+                                            <template x-if="msg.role === 'ai'">
+                                                <div class="flex gap-3 mt-6 justify-start">
+                                                    <div class="bg-[#1a1a1a]/60 backdrop-blur-md border rounded-3xl rounded-tl-sm p-5 text-sm max-w-[90%] font-light leading-relaxed shadow-lg transition-all duration-700"
+                                                         :class="msg.style === 'logical' ? 'border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]' : 'border-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)]'">
+                                                        <div class="flex items-center gap-2 mb-2">
+                                                            <div class="w-1.5 h-1.5 rounded-full" :class="msg.style === 'logical' ? 'bg-blue-400' : 'bg-purple-400 animate-pulse'"></div>
+                                                            <p class="text-[10px] text-zinc-400 tracking-wider" x-text="'[' + msg.persona + ']'"></p>
+                                                        </div>
+                                                        <div class="text-zinc-200 whitespace-pre-line" x-text="msg.content"></div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Crystal Card Block -->
+                            <div class="mb-8 bg-gradient-to-br from-purple-900/30 to-blue-900/20 border border-purple-500/30 rounded-[32px] p-6 shadow-[0_0_30px_rgba(168,85,247,0.15)] relative overflow-hidden group" x-transition.opacity.duration.700ms>
+                                <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/20 blur-[50px] rounded-full pointer-events-none"></div>
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="p-2 bg-purple-500/20 rounded-full">
+                                        <i data-lucide="sparkles" class="w-5 h-5 text-purple-300"></i>
+                                    </div>
+                                    <h4 class="text-lg font-serif tracking-wide text-purple-100" x-text="crystal.summaryCard.title"></h4>
+                                </div>
+                                <p class="text-sm text-zinc-300 leading-relaxed font-light mb-5 bg-[#09090b]/40 p-4 rounded-2xl border border-white/5" x-text="crystal.summaryCard.content"></p>
+                                <div class="flex flex-wrap gap-2">
+                                    <template x-for="tag in crystal.summaryCard.tags" :key="tag">
+                                        <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-xs text-zinc-400 tracking-wider" x-text="tag"></span>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Active Message Stream (Before/After Crystal) -->
+                    <template x-for="msg in messages" :key="msg.id">
+                        <div>
+                            <!-- User -->
+                            <template x-if="msg.role === 'user'">
+                                <div class="flex justify-end mt-6">
+                                    <div class="bg-zinc-800/80 backdrop-blur-md border border-white/10 text-sm p-4 rounded-3xl rounded-tr-sm max-w-[85%] font-light text-zinc-100 shadow-md" x-text="msg.content"></div>
+                                </div>
+                            </template>
+                            <!-- AI Dual Persona -->
+                            <template x-if="msg.role === 'ai'">
+                                <div class="flex gap-3 mt-6 justify-start">
+                                    <div class="bg-[#1a1a1a]/60 backdrop-blur-md border rounded-3xl rounded-tl-sm p-5 text-sm max-w-[90%] font-light leading-relaxed shadow-lg transition-all duration-700"
+                                         :class="msg.style === 'logical' ? 'border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]' : 'border-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)]'">
+                                        <div class="flex items-center gap-2 mb-2">
+                                            <div class="w-1.5 h-1.5 rounded-full" :class="msg.style === 'logical' ? 'bg-blue-400' : 'bg-purple-400 animate-pulse'"></div>
+                                            <p class="text-[10px] text-zinc-400 tracking-wider" x-text="'[' + msg.persona + ']'"></p>
+                                        </div>
+                                        <div class="text-zinc-200 whitespace-pre-line" x-text="msg.content"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Bottom Input Sheet (The Gentle Nudge) -->
+                <div class="absolute bottom-0 w-full z-20" x-show="chatPhase >= 2 && !showFirstReflectionModal" 
+                     x-transition:enter="transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)] duration-700" 
+                     x-transition:enter-start="translate-y-full opacity-0" 
+                     x-transition:enter-end="translate-y-0 opacity-100"
+                     x-transition:leave="transition-all ease-in duration-300"
+                     x-transition:leave-start="translate-y-0 opacity-100"
+                     x-transition:leave-end="translate-y-full opacity-0">
+                    
+                    <div class="bg-[#121214]/85 backdrop-blur-2xl border-t border-white/10 rounded-t-[32px] pt-6 pb-8 px-6 shadow-[0_-10px_50px_rgba(0,0,0,0.5)] flex flex-col gap-4 relative">
+                        
+                        <!-- Extract Crystal Button (Floating) -->
+                        <div class="absolute -top-12 left-0 w-full flex justify-center" x-show="canCrystallize" x-transition.opacity>
+                            <button @click="extractCrystal()" class="flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/60 backdrop-blur-md border border-purple-500/30 text-xs text-purple-200 hover:bg-purple-900/30 transition-all shadow-[0_0_20px_rgba(168,85,247,0.2)] active:scale-95 group">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 group-hover:rotate-12 transition-transform"></i> 提炼对话
+                            </button>
+                        </div>
+
+                        <!-- Gentle Prompt -->
+                        <span class="text-[15px] font-serif gradient-text animate-breath tracking-wide ml-1" x-show="chatPhase === 2" x-transition.opacity>有什么体会呢？写下来吧！</span>
+                        
+                        <!-- Textarea Area -->
+                        <div class="relative">
+                            <textarea x-model="inputText" @keydown.enter.prevent="sendMessage()" rows="3" placeholder="写下你的感悟..." 
+                                      class="w-full bg-white/5 border border-white/10 rounded-3xl p-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/40 focus:bg-white/10 transition-all resize-none hide-scrollbar shadow-inner"></textarea>
+                            
+                            <button @click="sendMessage()" class="absolute right-3 bottom-3 w-9 h-9 rounded-full bg-white text-black flex items-center justify-center shrink-0 active:scale-90 transition-all duration-300" 
+                                    :class="inputText.trim() ? 'opacity-100 shadow-[0_0_15px_rgba(255,255,255,0.3)]' : 'opacity-30 pointer-events-none scale-90'">
+                                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- First Reflection Modal -->
+                <template x-if="showFirstReflectionModal">
+                    <div class="absolute inset-0 z-[100] bg-[#09090b]/80 backdrop-blur-xl flex flex-col items-center justify-center px-6" x-transition.opacity.duration.400ms>
+                        <div class="w-full bg-[#1a1a1a]/80 border border-white/10 rounded-[32px] p-6 shadow-2xl animate-slide-up relative">
+                            <!-- Back Button -->
+                            <button @click="showFirstReflectionModal = false; setTimeout(() => lucide.createIcons(), 50)" class="absolute top-6 left-6 p-1 active:scale-90 transition-transform">
+                                <i data-lucide="arrow-left" class="w-5 h-5 text-zinc-300 hover:text-white"></i>
+                            </button>
+
+                            <h3 class="text-xl font-serif text-white text-center mb-6 mt-12 tracking-wide gradient-text animate-breath">有什么体会呢？写下来吧！</h3>
+                            
+                            <div class="relative">
+                                <textarea x-model="inputText" @keydown.enter.prevent="sendMessage()" rows="4" placeholder="写下你的感悟..." 
+                                          class="w-full bg-white/5 border border-white/10 rounded-2xl p-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/40 focus:bg-white/10 transition-all resize-none custom-scrollbar shadow-inner"></textarea>
+                                
+                                <button @click="sendMessage()" class="absolute right-3 bottom-3 w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 text-white flex items-center justify-center shrink-0 active:scale-90 transition-all duration-300 shadow-lg" 
+                                        :class="inputText.trim() ? 'opacity-100' : 'opacity-50 pointer-events-none scale-90'">
+                                    <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Share Modal -->
+                <template x-if="showShareModal">
+                    <div class="absolute inset-0 z-[200] bg-[#09090b]/90 backdrop-blur-xl flex flex-col items-center justify-center px-6" x-transition.opacity.duration.400ms>
+                        
+                        <div class="w-full bg-[#121214] rounded-[32px] p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden border border-white/10 mt-10">
+                            <!-- Header Buttons: Back -->
+                            <button @click="showShareModal = false; setTimeout(() => lucide.createIcons(), 50)" class="absolute top-6 left-6 p-1 active:scale-90 transition-transform z-[210]">
+                                <i data-lucide="arrow-left" class="w-5 h-5 text-zinc-300 hover:text-white"></i>
+                            </button>
+
+                            <!-- Background Effects -->
+                            <div class="absolute -top-10 -right-10 w-40 h-40 bg-purple-500/20 blur-3xl rounded-full pointer-events-none"></div>
+                            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-blue-500/20 blur-3xl rounded-full pointer-events-none"></div>
+                            
+                            <div class="relative z-10 flex flex-col items-center">
+                                <h3 class="text-xl font-serif text-white/95 text-center mb-3 break-words" x-text="videoTitle"></h3>
+                                <div class="flex flex-wrap justify-center gap-2 mb-6 w-full">
+                                    <template x-for="tag in videoTags.filter(t => t.added)" :key="tag.name">
+                                        <span class="text-[10px] text-purple-300 bg-purple-500/10 border border-purple-500/20 px-2 py-1 rounded-full" x-text="'#' + tag.name"></span>
+                                    </template>
+                                </div>
+                                
+                                <div class="bg-[#121214]/60 backdrop-blur-md rounded-2xl p-5 mb-4 border border-white/5 w-full relative min-h-[140px] flex items-start justify-center transition-all duration-500 max-h-[50vh] overflow-y-auto custom-scrollbar"
+                                     :class="isResummarizing ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100 blur-0'">
+                                    
+                                    <!-- AI Spinner Overlay -->
+                                    <div x-show="isResummarizing" class="absolute inset-0 flex flex-col items-center justify-center z-10">
+                                        <div class="w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                                        <span class="text-[10px] text-zinc-500 mt-3 tracking-widest uppercase">AI REPHRASING</span>
+                                    </div>
+
+                                    <!-- If resummarized, just show the plain insight text -->
+                                    <template x-if="isResummarized">
+                                        <div class="text-sm text-zinc-200 leading-loose font-light px-4 w-full whitespace-pre-wrap" x-text="shareSummaryText"></div>
+                                    </template>
+
+                                    <!-- If NOT resummarized, render a 'screenshot' layout of the cards -->
+                                    <template x-if="!isResummarized">
+                                        <div class="w-full space-y-6 text-sm text-zinc-200 leading-relaxed font-light mt-2">
+                                            <!-- Full Summary -->
+                                            <div class="font-serif italic text-zinc-300 px-2 border-l-2 border-purple-500/50" x-text="fullSummary"></div>
+
+                                            <!-- Crystals -->
+                                            <template x-for="(crystal, index) in crystals" :key="crystal.id">
+                                                <div class="space-y-4">
+                                                    <!-- Only show history if not collapsed -->
+                                                    <template x-if="!crystal.isHistoryCollapsed && crystal.historyMessages && crystal.historyMessages.length > 0">
+                                                        <div class="space-y-3 pl-3 border-l-[1px] border-white/10 ml-1">
+                                                            <template x-for="msg in crystal.historyMessages" :key="msg.id">
+                                                                <div class="flex gap-2 text-[13px]">
+                                                                    <span class="font-medium opacity-50 shrink-0" x-text="msg.role === 'user' ? '我：' : 'AI：'"></span>
+                                                                    <span class="text-zinc-400" x-text="msg.content"></span>
+                                                                </div>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                    
+                                                    <!-- Crystal Card -->
+                                                    <div class="bg-gradient-to-br from-purple-500/10 to-blue-500/10 p-5 rounded-2xl border border-purple-500/20 relative shadow-inner">
+                                                        <div class="flex items-center justify-between mb-3">
+                                                            <h4 class="text-base font-serif tracking-wide text-purple-200" x-text="crystal.summaryCard.title"></h4>
+                                                            <i data-lucide="sparkles" class="w-4 h-4 text-purple-400/50"></i>
+                                                        </div>
+                                                        <p class="text-sm text-zinc-300/90 mb-4 leading-relaxed" x-text="crystal.summaryCard.content"></p>
+                                                        <div class="flex flex-wrap gap-2">
+                                                            <template x-for="tag in crystal.summaryCard.tags" :key="tag">
+                                                                <span class="text-[10px] px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-400" x-text="tag"></span>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <!-- Current Messages -->
+                                            <template x-if="messages && messages.length > 0">
+                                                <div class="space-y-3 pl-3 border-l-[1px] border-white/10 ml-1 mt-6">
+                                                    <template x-for="msg in messages" :key="msg.id">
+                                                        <div class="flex gap-2 text-[13px]">
+                                                            <span class="font-medium opacity-50 shrink-0" x-text="msg.role === 'user' ? '我：' : 'AI：'"></span>
+                                                            <span class="text-zinc-400" x-text="msg.content"></span>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                                
+                                <!-- User Signature -->
+                                <div class="flex items-center justify-between w-full mt-4 pt-5 border-t border-white/10">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-blue-500 p-[1px]">
+                                            <div class="w-full h-full bg-zinc-900 rounded-full flex items-center justify-center text-sm font-serif">K</div>
+                                        </div>
+                                        <div class="flex flex-col">
+                                            <span class="text-xs text-zinc-300">Kira 的随感笔记</span>
+                                            <span class="text-[10px] text-zinc-600">@reflect_9527</span>
+                                        </div>
+                                    </div>
+                                    <i data-lucide="qr-code" class="w-8 h-8 text-zinc-500"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="w-full mt-8 space-y-6 px-1">
+                            <button @click="resummarizeShare()" class="w-full py-3.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-purple-200 flex items-center justify-center gap-2 active:scale-95 transition-transform hover:bg-white/10" :disabled="isResummarizing">
+                                <i data-lucide="sparkles" class="w-4 h-4" :class="isResummarizing ? 'animate-pulse' : ''"></i>
+                                <span x-text="isResummarizing ? '提炼中...' : (isResummarized ? '恢复原图' : '深度总结')"></span>
+                            </button>
+                            
+                            <!-- Platforms -->
+                            <div class="flex justify-between items-center px-2">
+                                <div class="flex flex-col items-center gap-2 group cursor-pointer">
+                                    <div class="w-12 h-12 rounded-full bg-green-500/20 text-green-400 flex items-center justify-center active:scale-90 transition-transform border border-green-500/30 shadow-[0_0_15px_rgba(34,197,94,0.15)] group-hover:bg-green-500/30">
+                                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                                    </div>
+                                    <span class="text-[10px] text-zinc-400">微信</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 group cursor-pointer">
+                                    <div class="w-12 h-12 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center active:scale-90 transition-transform border border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.15)] group-hover:bg-blue-500/30">
+                                        <i data-lucide="aperture" class="w-5 h-5"></i>
+                                    </div>
+                                    <span class="text-[10px] text-zinc-400">朋友圈</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 group cursor-pointer">
+                                    <div class="w-12 h-12 rounded-full bg-black text-white flex items-center justify-center active:scale-90 transition-transform border border-white/20 shadow-[0_0_15px_rgba(255,255,255,0.1)] group-hover:bg-white/10">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" class="w-5 h-5 fill-current"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.008 5.96H5.078z"></path></g></svg>
+                                    </div>
+                                    <span class="text-[10px] text-zinc-400">X (Twitter)</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-2 group cursor-pointer">
+                                    <div class="w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center active:scale-90 transition-transform border border-white/20 group-hover:bg-white/20">
+                                        <i data-lucide="download" class="w-5 h-5"></i>
+                                    </div>
+                                    <span class="text-[10px] text-zinc-400">保存图片</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+            </div>
+        </template>
+    </div>
+
+    <script>
+        function appData() {
+            return {
+                view: 'main', // 'main' or 'chat'
+                currentTab: 'home',
+                showInputOverlay: false,
+                linkInput: "",
+                isAlchemyLoading: false,
+                expandSphere: false,
+                thoughts: ["正在解析视频内容...", "『原来是这样...』", "感受到了讲述者的跳跃情绪...", "提炼视频内容中..."],
+                currentThoughtIndex: 0,
+                thoughtOpacity: 1,
+
+                // Heatmap Data (Real Calendar layout)
+                currentMonthStr: new Date().getMonth() + 1,
+                heatmapData: (() => {
+                    const today = new Date();
+                    const year = today.getFullYear();
+                    const month = today.getMonth();
+                    const firstDay = new Date(year, month, 1).getDay();
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+                    const grid = [];
+                    for (let i = 0; i < 42; i++) {
+                        if (i < firstDay || i >= firstDay + daysInMonth) {
+                            grid.push({ currentMonth: false, level: 0 });
+                        } else {
+                            const dateNum = i - firstDay + 1;
+                            const isFuture = dateNum > today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                            let level = 0;
+                            if (!isFuture) {
+                                level = Math.floor(Math.random() * 4); // Simulated past/present data
+                            }
+                            grid.push({ currentMonth: true, level: level, date: dateNum });
+                        }
+                    }
+                    // Remove 6th week if empty
+                    if (!grid.slice(35, 42).some(cell => cell.currentMonth)) {
+                        grid.splice(35, 7);
+                    }
+                    return grid;
+                })(),
+
+                // Content records for homepage cards
+                homeCards: [
+                    {
+                        title: "重塑数字生活的禅意法则",
+                        summary: "在这段视频中，我们可以探讨如何通过极简数字生活，寻回内心的秩序与平静...",
+                        tag: "# 生活方式",
+                        colorClasses: "from-purple-500/20 to-blue-500/20",
+                        coverUrl: "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=400&q=80&auto=format",
+                        videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+                        videoTitle: "数字极简与内心的留白",
+                        videoTags: [{ name: "注意力防卫", added: true }, { name: "数字极简", added: true }, { name: "心理边界", added: false }],
+                        monologue: {
+                            theme: "算法时代的自卫",
+                            themeDesc: "在充满智能推荐的喧嚣中，我们极易失去对注意力的控制，被动接受信息的填鸭。",
+                            core: "保卫内心的边界",
+                            coreDesc: "作者强调，我们需要从信息的<span class=\"text-purple-300/80 underline decoration-purple-500/30 underline-offset-4\">接收者</span>转变为<span class=\"text-purple-300/80 underline decoration-purple-500/30 underline-offset-4\">筛选者</span>，主动为自己的数字生活设定严密的物理与心理防线，为真正重要的事情“留白”。",
+                            elements: [
+                                "<b>稀缺的注意力：</b>它比时间更易被掠夺，应当被作为最重要的个人资产来管理。",
+                                "<b>每日数字静音：</b>强制设定每天1小时断网断舍离，重塑大脑的多巴胺阈值。"
+                            ]
+                        },
+                        crystals: [
+                            {
+                                id: 101,
+                                isHistoryCollapsed: false,
+                                historyMessages: [
+                                    { id: 1, role: 'user', content: "看完之后感触很深，我确实觉得每天晚上睡前刷短视频让我越来越焦虑。其实我什么也没看进去。" },
+                                    { id: 2, role: 'ai', persona: '感性共鸣池', style: 'emotional', content: "我完全懂这种感觉...短视频的机制本来就是为了不断刺激你的多巴胺，让你无法停下。你感到焦虑，是因为你的内心其实在渴望真正的休息，而屏幕剥夺了这一切。\n给自己一点独处的温柔吧，今晚试着把手机放在卧室外面？" },
+                                    { id: 3, role: 'user', content: "好，我今晚就不带手机进卧室了。但白天工作时也经常忍不住看手机，这该怎么办？" },
+                                    { id: 4, role: 'ai', persona: '理性探索者', style: 'logical', content: "工作时的注意力涣散需要通过建立『系统屏障』来解决。建议尝试：\n1. 物理隔离：工作时将手机放在视线之外或抽屉里。\n2. 软件限制：使用番茄钟或锁机App，设定连续25分钟的专注期。\n3. 降级屏幕：将手机调成黑白模式，降低视觉对潜意识的吸引力。" }
+                                ],
+                                summaryCard: {
+                                    title: "重夺数字生活主权",
+                                    content: "焦虑感往往来源于注意力的失控。在睡前和工作时建立清晰的物理与系统屏障（如不带手机进卧室、工作期间物理隔离），能有效切断无意识的屏幕依赖，让大脑重新学会深度休息与专注。",
+                                    tags: ["#数字静音", "#物理隔离", "#多巴胺重置"]
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        title: "逃离算法驯化的认知框架",
+                        summary: "不要让短视频切断我们进行深度思考的能力，主动选择信息摄入才是对抗算法的关键...",
+                        tag: "# 深度工作",
+                        colorClasses: "from-blue-500/20 to-emerald-500/20",
+                        coverUrl: "https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=400&q=80&auto=format",
+                        videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+                        videoTitle: "解构算法：夺回注意力",
+                        videoTags: [{ name: "深度阅读", added: true }, { name: "认知觉醒", added: false }],
+                        monologue: {
+                            theme: "信息茧房的心智驯化",
+                            themeDesc: "短视频算法正在从根本上改变我们的神经网络，使得长阅读和慢文本逐渐变成一种折磨。",
+                            core: "主动破坏推荐流",
+                            coreDesc: "视频提出了“反驯化”的手段，不仅要清理推荐列表，还要<span class=\"text-blue-300/80 underline decoration-blue-500/30 underline-offset-4\">主动搜索和订阅长文本</span>，重构输入的大脑回路。",
+                            elements: [
+                                "<b>对抗碎片化：</b>用纸质书和长文取代短时间的感官刺激。",
+                                "<b>夺回搜索权：</b>关闭自动播放，使用搜索引擎代替各种推荐信息流。"
+                            ]
+                        },
+                        crystals: [
+                            {
+                                id: 102,
+                                isHistoryCollapsed: true,
+                                historyMessages: [
+                                    { id: 5, role: 'user', content: "我发现我真的无法看完一篇超过千字的文章了，总是忍不住要往下滑。" },
+                                    { id: 6, role: 'ai', persona: '理性探索者', style: 'logical', content: "这是典型的『阅读肌肉萎缩』现象。大脑在长期适应碎片化、高密度刺激的短视频后，针对长文本的神经回路会被削弱。\n\n但这并不是不可逆的。你可以把长文本阅读当作一种『阻力训练』。比如，先从每天强迫自己专注阅读完两页纸质书开始，慢慢拉长阈值。" }
+                                ],
+                                summaryCard: {
+                                    title: "修构深度阅读肌肉",
+                                    content: "沉迷短视频导致的“读不进长文”是大脑神经回路适应新刺激的自然结果。只要将长文本阅读视为一种渐进阻力训练，强制每天安排固定时间进行文本摄入，认知耐心即可在此过程中重塑。",
+                                    tags: ["#阻力训练", "#认知重构", "#信息脱敏"]
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        title: "冥想与神经科学：重置多巴胺",
+                        summary: "每天十分钟的静坐不仅能降低压力皮质醇，更有助于让过度使用的多巴胺受体恢复灵敏度...",
+                        tag: "# 自我觉察",
+                        colorClasses: "from-amber-500/20 to-rose-500/20",
+                        coverUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=400&q=80&auto=format",
+                        videoUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+                        videoTitle: "找回专注：多巴胺重置",
+                        videoTags: [{ name: "神经科学", added: true }, { name: "多巴胺排毒", added: true }, { name: "冥想", added: false }],
+                        monologue: {
+                            theme: "多巴胺阈值的重塑",
+                            themeDesc: "我们对生活的麻木，本质上是大脑多巴胺通路过载导致的“愉悦感迟钝”。",
+                            core: "无聊是一种解药",
+                            coreDesc: "神经科学家指出，我们必须试着<span class=\"text-amber-300/80 underline decoration-amber-500/30 underline-offset-4\">忍受并拥抱无聊</span>，因为在无聊的真空中，内向的联想网络才会真正开启，帮助大脑完成多巴胺受体的排毒重置。",
+                            elements: [
+                                "<b>每天10分钟正念：</b>通过单纯的深呼吸阻断杏仁核的焦虑反馈。",
+                                "<b>拥抱微小快乐：</b>当阈值降低后，一杯咖啡、一朵云都会重新唤起多巴胺的释放。"
+                            ]
+                        },
+                        crystals: [
+                            {
+                                id: 103,
+                                isHistoryCollapsed: false,
+                                historyMessages: [
+                                    { id: 7, role: 'user', content: "今天试着发呆了十分钟，结果脑子里全是一堆乱七八糟的事，完全无法平静下来！！感觉自己做不到冥想。" },
+                                    { id: 8, role: 'ai', persona: '感性共鸣池', style: 'emotional', content: "别自责呀，其实所谓的『走神』，正是冥想本身。冥想不是要求你必须清空大脑，而是『当你发现自己走神时，温柔地把注意力拉回呼吸上』。\n每一次拉回，都是在擦拭你内心的灰尘。哪怕你走神了五十次，拉回去了五十次，那就是一次非常完美的十分钟。" },
+                                    { id: 9, role: 'user', content: "原来是这样，我一直以为必须心如止水才叫成功。那我是不是哪怕闭着眼睛乱想，只要我有意识到自己在乱想就好？" },
+                                    { id: 10, role: 'ai', persona: '理性探索者', style: 'logical', content: "正是如此。在神经科学上，这叫做激活『默认模式网络（DMN）』并强化『中央执行网络』。意识到自己在乱想，本身就是额叶皮层起作用的表现，这就是锻炼觉察力的第一步。保持觉察就是胜利。" }
+                                ],
+                                summaryCard: {
+                                    title: "走神才是冥想的本体",
+                                    content: "冥想并不要求大脑立刻宕机或心如止水。走神是人类的本能，而发觉走神并尝试拉回注意力的这一动作，才是冥想过程中真正起到重塑认知回路作用的核心环节——通过增加觉察力，找回内心的稳定性。",
+                                    tags: ["#正念冥想", "#觉察力", "#接纳自我"]
+                                }
+                            }
+                        ]
+                    }
+                ],
+
+                // Currently active monologue data
+                currentVideoUrl: "",
+                currentCoverUrl: "",
+                currentMonologue: {
+                    theme: "算法时代的自卫",
+                    themeDesc: "在充满智能推荐的喧嚣中，我们极易失去对注意力的控制，被动接受信息的填鸭。",
+                    core: "保卫内心的边界",
+                    coreDesc: "作者强调，我们需要从信息的<span class=\"text-purple-300/80 underline decoration-purple-500/30 underline-offset-4\">接收者</span>转变为<span class=\"text-purple-300/80 underline decoration-purple-500/30 underline-offset-4\">筛选者</span>，主动为自己的数字生活设定严密的物理与心理防线，为真正重要的事情“留白”。",
+                    elements: [
+                        "<b>稀缺的注意力：</b>它比时间更易被掠夺，应当被作为最重要的个人资产来管理。",
+                        "<b>每日数字静音：</b>强制设定每天1小时断网断舍离，重塑大脑的多巴胺阈值。"
+                    ]
+                },
+                
+                // Chat state
+                chatPhase: 0, // 0: not started, 1: typing summary, 2: waiting for user, 3: interactive
+                showFirstReflectionModal: false, // New state for initial reflection popup
+                
+                showShareModal: false,
+                shareSummaryText: "",
+                originalShareSummaryText: "",
+                isResummarizing: false,
+                isResummarized: false,
+
+                isTyping: false,
+                fullSummary: "我刚刚过完了这个视频。最抓人的是中间关于数字极简的部分...它本质上探讨的是，在喧嚣且充满算法的世界中，我们该如何保卫内心的边界，并为真正重要的事情留白。",
+                typingSummary: "",
+                
+                // Fixed Header State
+                videoTitle: "数字极简与内心的留白",
+                videoTags: [
+                    { name: "注意力防卫", added: false },
+                    { name: "数字极简", added: false },
+                    { name: "心理边界", added: false }
+                ],
+                showTagInput: false,
+                newCustomTag: "",
+                
+                // Crystallization states
+                crystals: [],
+                canCrystallize: false,
+                
+                inputText: "",
+                messages: [],
+
+                init() {
+                    lucide.createIcons();
+                },
+
+                async submitLink() {
+                    if (!this.linkInput.trim()) return;
+                    this.isAlchemyLoading = true;
+                    this.thoughtOpacity = 1;
+                    
+                    let interval = setInterval(() => {
+                        this.thoughtOpacity = 0;
+                        setTimeout(() => {
+                            if (!this.isAlchemyLoading) return;
+                            this.currentThoughtIndex = (this.currentThoughtIndex + 1) % this.thoughts.length;
+                            this.thoughtOpacity = 1;
+                        }, 300);
+                    }, 1500);
+
+                    setTimeout(() => {
+                        clearInterval(interval);
+                        this.thoughtOpacity = 0;
+                        this.expandSphere = true;
+                        
+                        setTimeout(() => {
+                            this.showInputOverlay = false;
+                            this.isAlchemyLoading = false;
+                            this.expandSphere = false;
+                            this.linkInput = "";
+                            this.startAlchemy();
+                        }, 650);
+                    }, 5500);
+                },
+
+                openCard(card) {
+                    // Open an existing card bypassing the reflection modal and typing anim
+                    this.videoTitle = card.videoTitle || card.title;
+                    this.currentVideoUrl = card.videoUrl || "";
+                    this.currentCoverUrl = card.coverUrl || "";
+                    this.videoTags = JSON.parse(JSON.stringify(card.videoTags));
+                    this.currentMonologue = JSON.parse(JSON.stringify(card.monologue));
+                    this.crystals = JSON.parse(JSON.stringify(card.crystals || []));
+                    
+                    this.view = 'chat';
+                    this.chatPhase = 3; // Jump directly to interactive phase
+                    this.isTyping = false;
+                    this.canCrystallize = false;
+                    this.messages = [];
+                    this.showFirstReflectionModal = false;
+
+                    setTimeout(() => {
+                        lucide.createIcons();
+                        this.scrollToBottom();
+                    }, 50);
+                },
+
+                openShareModal() {
+                    let text = `【${this.videoTitle}】\n`;
+                    let tags = this.videoTags.filter(t => t.added).map(t => "#" + t.name).join(" ");
+                    if (tags) text += tags + "\n";
+                    text += "\n--- 内容摘要 ---\n" + this.fullSummary + "\n";
+
+                    if (this.crystals && this.crystals.length > 0) {
+                        this.crystals.forEach((c, index) => {
+                            if (!c.isHistoryCollapsed && c.historyMessages && c.historyMessages.length > 0) {
+                                text += "\n【对话记录】\n";
+                                c.historyMessages.forEach(msg => {
+                                    let role = msg.role === 'user' ? '我' : 'AI';
+                                    text += `${role}：${msg.content}\n`;
+                                });
+                            }
+                            
+                            text += `\n--- 结晶 ${index + 1}：${c.summaryCard.title} ---\n`;
+                            text += c.summaryCard.content + "\n";
+                            if (c.summaryCard.tags && c.summaryCard.tags.length > 0) {
+                                text += c.summaryCard.tags.join(" ") + "\n";
+                            }
+                        });
+                    }
+
+                    if (this.messages && this.messages.length > 0) {
+                        text += "\n--- 当前对话 ---\n";
+                        this.messages.forEach(msg => {
+                            let role = msg.role === 'user' ? '我' : 'AI';
+                            text += `${role}：${msg.content}\n`;
+                        });
+                    }
+
+                    this.shareSummaryText = text.trim();
+                    this.originalShareSummaryText = this.shareSummaryText;
+                    this.isResummarized = false;
+                    this.showShareModal = true;
+                    setTimeout(() => lucide.createIcons(), 50);
+                },
+
+                resummarizeShare() {
+                    if(this.isResummarizing) return;
+                    
+                    if (this.isResummarized) {
+                        // Restore original
+                        this.shareSummaryText = this.originalShareSummaryText;
+                        this.isResummarized = false;
+                        return;
+                    }
+
+                    this.isResummarizing = true;
+                    
+                    // Simulate AI delay
+                    setTimeout(() => {
+                        this.shareSummaryText = "【深度洞察】\n\n通过对数字极简策略与注意力防卫机制的剖析，本视频揭示了在算法泛滥的时代，保护个人心理边界的核心在于建立结构化的“内心留白”。\n\n不被填满的时间，才是真正属于自己的财富。通过主动戒断无意义的数字消费，并引入正念循环，我们能够重获对认知资源的控制权，实现生活在高频噪音中的真正清晰与独立。";
+                        this.isResummarizing = false;
+                        this.isResummarized = true;
+                        setTimeout(() => lucide.createIcons(), 50);
+                    }, 1500);
+                },
+
+                async startAlchemy() {
+                    this.view = 'chat';
+                    this.chatPhase = 1;
+                    this.isTyping = true;
+                    this.crystals = [];
+                    this.canCrystallize = false;
+                    this.messages = [];
+                    this.showFirstReflectionModal = false;
+                    
+                    // Set default mock parsing data for new links
+                    this.videoTitle = "算法时代的自卫指南";
+                    this.currentVideoUrl = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+                    this.currentCoverUrl = "";
+                    this.videoTags = [
+                        { name: "注意力防卫", added: false },
+                        { name: "数字极简", added: false },
+                        { name: "心理边界", added: false }
+                    ];
+                    this.currentMonologue = {
+                        theme: "算法自卫：重塑防线",
+                        themeDesc: "在充满智能推荐的喧嚣中，我们极易失去对注意力的控制，被动接受信息的填鸭。",
+                        core: "保卫内心的边界",
+                        coreDesc: "我们需要从信息的<span class=\"text-purple-300/80 underline decoration-purple-500/30 underline-offset-4\">接收者</span>转变为<span class=\"text-purple-300/80 underline decoration-purple-500/30 underline-offset-4\">筛选者</span>，主动设定物理防线为真正重要的事情“留白”。",
+                        elements: [
+                            "<b>稀缺的注意力：</b>它比时间更易被掠夺，应当被作为最重要的个人资产来管理。",
+                            "<b>每日数字静音：</b>强制设定每天1小时断网断舍离，重塑多巴胺阈值。"
+                        ]
+                    };
+
+                    lucide.createIcons();
+                    
+                    // Simulate structured content fading in
+                    setTimeout(() => {
+                        this.isTyping = false;
+                        this.chatPhase = 2; // Enter phase 2
+                        this.showFirstReflectionModal = true; // Show popup modal
+                        setTimeout(() => lucide.createIcons(), 50); // Re-render icons for modal
+                        this.scrollToBottom();
+                    }, 2000);
+                },
+
+                addCustomTag() {
+                    let tag = this.newCustomTag.trim();
+                    if (!tag) return;
+                    // check if exist
+                    if (!this.videoTags.find(t => t.name === tag)) {
+                        this.videoTags.push({ name: tag, added: true });
+                    } else {
+                        // just turn on added
+                        let t = this.videoTags.find(t => t.name === tag);
+                        t.added = true;
+                    }
+                    this.newCustomTag = "";
+                    this.showTagInput = false;
+                    setTimeout(() => lucide.createIcons(), 50);
+                },
+
+                async sendMessage() {
+                    let text = this.inputText.trim();
+                    if (!text) return;
+                    
+                    if (this.showFirstReflectionModal) {
+                        this.showFirstReflectionModal = false;
+                        setTimeout(() => lucide.createIcons(), 50);
+                    }
+
+                    this.messages.push({ id: Date.now(), role: 'user', content: text });
+                    this.inputText = "";
+                    this.chatPhase = 3;
+                    
+                    this.scrollToBottom();
+
+                    // Dual-Track Persona Logic
+                    const isLogical = text.length > 15 || text.includes('因为') || text.includes('分析') || text.includes('逻辑');
+                    
+                    setTimeout(() => {
+                        let p = isLogical ? '理性探索者' : '感性共鸣池';
+                        let reply = isLogical 
+                            ? "你说得很对。我们可以从以下几个维度拆解：\n\n1. 注意力是当下的稀缺资源\n2. 算法构建了潜移默化的信息茧房\n\n那么，如果要对抗这种惯性，你打算从哪个具体动作开始建立你的物理隔离区？"
+                            : "我完全懂这种感觉...有时候不是我们需要填满时间，而是我们害怕错过世界的喧嚣。\n给自己一点独处的温柔吧，今晚试着把手机放在卧室外面？";
+                        let style = isLogical ? 'logical' : 'emotional';
+
+                        this.messages.push({
+                            id: Date.now() + 1,
+                            role: 'ai',
+                            persona: p,
+                            content: reply,
+                            style: style
+                        });
+                        this.canCrystallize = true;
+                        this.scrollToBottom();
+                    }, 1200);
+                },
+
+                extractCrystal() {
+                    // Start Crystallization action
+                    if (!this.canCrystallize || this.messages.length === 0) return;
+                    
+                    const newCrystal = {
+                        id: Date.now(),
+                        isHistoryCollapsed: true,
+                        historyMessages: [...this.messages],
+                        summaryCard: {
+                            title: this.crystals.length === 0 ? "数字极简与内心留白" : "深化：心智防线的构筑",
+                            content: this.crystals.length === 0 ? "在充满算法推荐的喧嚣中，我们容易失去对自身注意力的控制。通过建立清晰的数字边界，主动选择摄入的信息，这种『留白』能帮助我们在碎片化时代找回深度的专注力与平静。" : "真正的极简不仅是切断网络，更是重新审视我们与数字世界的依存关系。通过一次次有意识的『断联』，我们正在夺回精神世界的领地，建立更坚韧的心智边界。",
+                            tags: this.crystals.length === 0 ? ["#注意力防卫", "#数字极简", "#心理边界"] : ["#心智重塑", "#断联练习", "#深度专注"]
+                        }
+                    };
+
+                    this.canCrystallize = false;
+
+                    // Fly-in Animation
+                    const particle = document.createElement('div');
+                    particle.className = 'fixed z-[150] w-12 h-12 rounded-full bg-purple-500/60 blur-md pointer-events-none flex items-center justify-center text-white shadow-[0_0_30px_rgba(168,85,247,0.9)]';
+                    
+                    // Initial pos: mostly around the extract button
+                    particle.style.left = '50%';
+                    particle.style.bottom = '120px';
+                    particle.style.transform = 'translate(-50%, 0) scale(1)';
+                    particle.style.transition = 'all 0.9s cubic-bezier(0.25, 1, 0.35, 1)';
+                    
+                    document.body.appendChild(particle);
+
+                    // Force reflow
+                    particle.getBoundingClientRect();
+
+                    // Animate to target (just fly up slightly and disappear)
+                    particle.style.bottom = '40%';
+                    particle.style.transform = 'translate(-50%, 0) scale(2)';
+                    particle.style.opacity = '0';
+
+                    setTimeout(() => {
+                        particle.remove();
+                        this.crystals.push(newCrystal);
+                        this.messages = [];
+                        this.scrollToBottom();
+                        setTimeout(() => lucide.createIcons(), 50);
+                    }, 900);
+                },
+
+                scrollToBottom() {
+                    setTimeout(() => {
+                        const container = document.getElementById('chat-container');
+                        if (container) {
+                            container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+                        }
+                    }, 50);
+                },
+
+                resetChat() {
+                    this.chatPhase = 0;
+                    this.isTyping = false;
+                    this.typingSummary = "";
+                    this.messages = [];
+                    this.crystals = [];
+                    this.canCrystallize = false;
+                    this.inputText = "";
+                    this.currentVideoUrl = "";
+                    this.currentCoverUrl = "";
+                    this.crystalCount = 0;
+                    setTimeout(() => lucide.createIcons(), 50);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

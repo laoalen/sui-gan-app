@@ -1,0 +1,67 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #000;
+    margin: 0;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  
+  /* Global custom thin scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+  * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
+}
+
+@layer utilities {
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  
+  .gradient-text {
+    background: linear-gradient(90deg, #a855f7, #3b82f6, #a855f7);
+    background-size: 200% auto;
+    color: transparent;
+    -webkit-background-clip: text;
+  }
+}
+
+/* Animations */
+@keyframes blob-morph {
+  0% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: rotate(0deg); }
+  50% { border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%; transform: rotate(180deg); }
+  100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: rotate(360deg); }
+}
+
+.animate-blob-morph {
+  animation: blob-morph 4s ease-in-out infinite;
+}
+
+/* Simulate the device container outside when viewed on desktop */
+.device-container {
+  width: 100vw;
+  height: 100dvh;
+  background-color: #09090b;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 640px) {
+  .device-container {
+    width: 375px;
+    height: 812px;
+    border-radius: 40px;
+    box-shadow: 0 0 0 10px #1f1f22, 0 0 50px rgba(168,85,247,0.15);
+    margin: 50px auto;
+    border: 1px solid #333;
+  }
+}
